@@ -1,7 +1,7 @@
 # 🦊 Fox Cheat Sheet – Penetration Testing
 
 <h1 align="center">
-  <a href="https://github.com/kraloveckey/venom/penetration-testing"><img src=".assets/fox.png" width=250 lt="Fox Cheat Sheet – Penetration Testing"></a>
+  <a href="https://github.com/kraloveckey/fox"><img src=".assets/fox.png" width=250 lt="Fox Cheat Sheet – Penetration Testing"></a>
 </h1>
 
 > [!IMPORTANT]
@@ -219,7 +219,7 @@ Websites that you should use while writing the report:
 <h4 align="center">Hello there! Don't miss out – let's check it out now 🦊</h4>
 
 <h4 align="center">
-  <a href="https://github.com/kraloveckey/venom/penetration-testing"><img src=".assets/boogeyman.png" width=250 height=250 lt="Fox Cheat Sheet – Penetration Testing"></a> <br> <br> <p align="center"> » <b><code><a href="https://github.com/kraloveckey/fox/issues">All suggestions are welcome</a></code></b> « <br><br></p>
+  <a href="https://github.com/kraloveckey/fox"><img src=".assets/boogeyman.png" width=250 height=250 lt="Fox Cheat Sheet – Penetration Testing"></a> <br> <br> <p align="center"> » <b><code><a href="https://github.com/kraloveckey/fox/issues">All suggestions are welcome</a></code></b> « <br><br></p>
 </h4>
 
 ---
