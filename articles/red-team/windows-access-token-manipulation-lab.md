@@ -41,7 +41,7 @@ Below is the C++ code implementing the above process. Note the variable `PID_TO_
 
 Note the line 16, which specifies the executable that should be launched with an impersonated token, which in our case effectively is a simple netcat reverse shell calling back to the attacking system:
 
-![](../.assets/labs/tokens-shell-c_.png)
+![](../.assets/labs/tokens-01.png)
 
 This is the code if you want to compile and try it yourself:
 
@@ -114,13 +114,13 @@ Running the compiled code invokes a new process with the newly stolen token:
 
 note the cmd.exe has a PID 5188 - if we rerun the `Invoke-TokenManipulation`, we can see the new process is using the access token with logon type 3:
 
-![](../.assets/labs/token-new-logon-3_1_.png)
+![](../.assets/labs/tokens-02.png)
 
 ## Observations
 
 Imagine you were investigating the host we stole the tokens from, because it exhibited some anomalous behaviour. In this particularly contrived example, since `Tokens.exe` was written to the disk on the victim system, you could have a quick look at its dissasembly and conclude it is attempting to manipulate access tokens - note that we can see the victim process PID and the CMDLINE arguments:
 
-![](../.assets/labs/token-disasm_1_.png)
+![](../.assets/labs/tokens-03.png)
 
 As suggested by the above, you should think about API monitoring if you want to detect these token manipulations on endpoints, but beware - this can be quite noisy.
 

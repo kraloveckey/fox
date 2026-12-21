@@ -3,7 +3,7 @@
 **[← Back to Articles Catalog](../README.md)** · **[🦊 Fox Main Cheat Sheet](../../README.md)**
 
 <p align="center">
-  <img src="../.assets/9second/BackGround.png" width="760" alt="The 9-Second Window">
+  <img src="../.assets/9second/cover.png" width="760" alt="The 9-Second Window">
 </p>
 
 > [!NOTE]
@@ -62,7 +62,7 @@ The handler is `SecRegCallback` (`0x1C002F360`), altitude `385600`. `RegData` is
 
 *The EDR registers SecRegCallback as its registry filter at altitude 385600.*
 
-![The EDR registers SecRegCallback as its registry filter at altitude 385600.](../.assets/9second/9a7a7d4b-1be3-446b-9b9d-8bd10a98c8ca.png)
+![The EDR registers SecRegCallback as its registry filter at altitude 385600.](../.assets/9second/fig-01.png)
 
 ---
 
@@ -91,7 +91,7 @@ Return value `0` is `STATUS_SUCCESS` = "allow the operation." Every registry wri
 
 *SecRegCallback fails OPEN bit 0x400 of the feature-flag global clear → every registry op allowed with no inspection.*
 
-![SecRegCallback fails OPEN bit 0x400 of the feature-flag global clear → every registry op allowed with no inspection.](../.assets/9second/ad5f4353-e0d7-46e4-9087-3101d2d73622.png)
+![SecRegCallback fails OPEN bit 0x400 of the feature-flag global clear → every registry op allowed with no inspection.](../.assets/9second/fig-02.png)
 
 ---
 
@@ -125,13 +125,13 @@ Every command **except 9** (ping) requires the caller's process-context flag `0x
 
 *The feature-flag global has 73 reads and one write it is set only by the config handler, never at boot.*
 
-![The feature-flag global has 73 reads and one write it is set only by the config handler, never at boot.](../.assets/9second/3b8b6a24-247e-44af-a90c-ac67022600f7.png)
+![The feature-flag global has 73 reads and one write it is set only by the config handler, never at boot.](../.assets/9second/fig-03.png)
 
-![image.png](../.assets/9second/5b2e85d0-b46c-4fa3-a941-b617f391f308.png)
+![image.png](../.assets/9second/fig-04.png)
 
-![image.png](../.assets/9second/889d113e-0094-421f-aade-519e5184a50e.png)
+![image.png](../.assets/9second/fig-05.png)
 
-![image.png](../.assets/9second/9943dcaa-3d9c-4e5f-832f-645d4f4eaedc.png)
+![image.png](../.assets/9second/fig-06.png)
 
 *The window closes only when the EDR consumer sends command 11; every command but 9 requires the EDR consumer flag.*
 
@@ -151,7 +151,7 @@ if ( DeviceObject >= 0 ) {
 }
 ```
 
-![image.png](../.assets/9second/80d22d1d-e2a9-49b8-bfb0-850cabde2b45.png)
+![image.png](../.assets/9second/fig-07.png)
 
 `SecInitializeBootConfig` (`0x1C0024DE4`):
 
@@ -165,7 +165,7 @@ v4 = SecQueryBootRegistryKey(v2, TcpipBootEtwKeywordKeyName, &v11);  // "TcpipBo
 *(QWORD *)(SecData + 1296) = 0;
 ```
 
-![image.png](../.assets/9second/c87345c0-bd6e-458f-af7e-15b47999e023.png)
+![image.png](../.assets/9second/fig-08.png)
 
 `SecData` is `0x1C0018238`, so the boot-enable flag lives at `SecData+1288 = 0x1C0018740`. Write `0` to the registry value and this byte comes up `0` boot-time filtering disabled.
 
@@ -181,11 +181,11 @@ This `SYSTEM\CurrentControlSet\Control\...` path is a **different hive subtree**
 
 *SecInitializeBootConfig reads EnableEdrFltOnBoot at DriverEntry and stores it at SecData+1288. Set the value to 0 and boot filtering comes up disabled.*
 
-![SecInitializeBootConfig reads EnableEdrFltOnBoot at DriverEntry and stores it at SecData+1288. Set the value to 0 and boot filtering comes up disabled.](../.assets/9second/bca0b448-e296-47cb-a22a-d7ddb92dcd63.png)
+![SecInitializeBootConfig reads EnableEdrFltOnBoot at DriverEntry and stores it at SecData+1288. Set the value to 0 and boot filtering comes up disabled.](../.assets/9second/fig-09.png)
 
 *The boot-config key is under SYSTEM outside the SOFTWARE subtree the callback's dynamic rules protect.*
 
-![The boot-config key is under SYSTEM outside the SOFTWARE subtree the callback's dynamic rules protect.](../.assets/9second/f49948fe-13b4-4c5f-a92e-8fd46e912c3f.png)
+![The boot-config key is under SYSTEM outside the SOFTWARE subtree the callback's dynamic rules protect.](../.assets/9second/fig-10.png)
 
 ## Exploit
 
@@ -193,31 +193,31 @@ With the full reverse-engineering picture established, the exploit writes to eve
 
 Exploit source code header documenting the root cause: the EDR driver registers its CmCallback at boot, but the feature-flag global (`qword_1C0018760`) remains zero until the EDR consumer sends `SecSetDriverConfiguration` creating a race window where ALL protected registry writes are allowed.
 
-![image.png](../.assets/9second/54ece3c4-71a0-4a11-9098-1f6bccf294b6.png)
+![image.png](../.assets/9second/fig-11.png)
 
 Atomic write probe: writes a test DWORD to the protected key and immediately deletes it. If `RegSetValueExW` succeeds, the CmCallback did not block the write confirming the race window is open.
 
-![image.png](../.assets/9second/03452150-7a4f-4a91-b94d-531eb74bfcf3.png)
+![image.png](../.assets/9second/fig-12.png)
 
 Exploitation payload: 15 writes through the uninitialized CmCallback disables boot-time network filtering (`EnableEdrFltOnBoot=0`), zeroes ETW tracing keywords, corrupts the sensor identity (`SenseId`), deletes cloud onboarding data, redirects all four EDR service binaries to nonexistent paths, and sets all services to `Start=4` (disabled). Result: complete EDR neutralization persisting across reboots.
 
-![image.png](../.assets/9second/93992f4e-0bb0-4dd3-a2fc-dfd656eef245.png)
+![image.png](../.assets/9second/fig-13.png)
 
 Automated boot-time service payload: runs as SYSTEM before the EDR consumer service starts, retries every second for up to 30 seconds to catch the race window. Once writable, executes the full poisoning payload and logs results. Exits on first success or when the window closes (EDR consumer sends configuration).
 
-![image.png](../.assets/9second/266992e0-acb0-4f28-b828-b7ca685fe01a.png)
+![image.png](../.assets/9second/fig-14.png)
 
 ### Final PoC
 
 **1-** Run the exploit with `--install`:
 
-![image.png](../.assets/9second/f6994666-8c5b-467f-b8b0-dbe05ee0eb44.png)
+![image.png](../.assets/9second/fig-15.png)
 
 **2-** Reboot the machine.
 
 **3-** Verify: all driver paths and registry values are corrupted, boot log confirms successful poisoning.
 
-![image.png](../.assets/9second/3cfb5f26-ee7d-4b83-8e29-ff8f41069751.png)
+![image.png](../.assets/9second/fig-16.png)
 
 ---
 
@@ -240,7 +240,7 @@ What actually happens when a machine boots? I mean, how does the boot process wo
 
 Boot Chain Diagram
 
-![image.png](../.assets/9second/22c847a7-3833-4665-92b3-879d447ceeb6.png)
+![image.png](../.assets/9second/fig-17.png)
 
 When you press power, five phases execute in strict order:
 
@@ -269,7 +269,7 @@ This is where real work starts. Before the kernel gets a single instruction, `wi
 - Process Manager creates PID 0 (Idle) and PID 4 (System)
 - Security Reference Monitor creates initial system token
 
-![image.png](../.assets/9second/b0308538-177d-42e5-bd82-8d15d95235c8.png)
+![image.png](../.assets/9second/fig-18.png)
 
 *1  Driver Init:*
 

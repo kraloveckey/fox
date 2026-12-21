@@ -60,25 +60,25 @@ pe-file-header-parser-in-c++.md
 
 Let's start calc.exe as our host / destination process - this is going to be the process that we will be hollowing out and attempt to replace it with cmd.exe.
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-28-59.png)
+![](../.assets/labs/hollowing-01.png)
 
 ### Destination ImageBaseAddress
 
 Now, in order to hollow out the destination process, we need to know its `ImageBaseAddress`. We can get the location of image base address from the PEB structure of the host process via WinDBG - we know that the PEB is located at 0100e000:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-36-33.png)
+![](../.assets/labs/hollowing-02.png)
 
 ..and we also know that the `ImageBaseAddress`is 8 bytes away from the PEB:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-38-29.png)
+![](../.assets/labs/hollowing-03.png)
 
 So, in the code we can get the offset location like so:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-33-33.png)
+![](../.assets/labs/hollowing-04.png)
 
 Finally, we can then get the `ImageBaseAddress` by reading that memory location:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-39-47.png)
+![](../.assets/labs/hollowing-05.png)
 
 Let's confirm we got the right `ImageBaseAddress`:
 
@@ -86,7 +86,7 @@ Let's confirm we got the right `ImageBaseAddress`:
 dt _peb @$peb
 ```
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-41-15.png)
+![](../.assets/labs/hollowing-06.png)
 
 We will come back to the hollowing the destination image located at `ImageBaseAddress` in a moment.
 
@@ -94,33 +94,33 @@ We will come back to the hollowing the destination image located at `ImageBaseAd
 
 Let's now switch gears to the source file - the binary that we want to execute inside the host/destination  process. In my case it's - cmd.exe. I've opened the file, allocated required memory and read the file to that memory location:
 
-![](../.assets/labs/Peek_2019-04-28_16-44.gif)
+![](../.assets/labs/hollowing-07.gif)
 
 ### Source Image Size
 
 Let's get the `SizeOfImage` of the source image (cmd.exe) from its Optional Headers of the PE we just read - we need to know this value since we will need to allocate that much memory in the destination process (calc) in order to copy over the souce image (cmd):
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-47-39.webp)
+![](../.assets/labs/hollowing-08.webp)
 
 ### Destination Image Unmapping
 
 We can now carve / hollow out the destination image. Note how at the moment, before we perform the hollowing, the memory at address `01390000` (`ImageBaseAddress`) contains the calc.exe image:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-50-46.png)
+![](../.assets/labs/hollowing-09.png)
 
 Let's proceed with the hollowing:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-52-13.png)
+![](../.assets/labs/hollowing-10.png)
 
 If we check the `ImageBaseAddress` now, we can see the image is gone:
 
-![](../.assets/labs/Peek_2019-04-28_16-53.gif)
+![](../.assets/labs/hollowing-11.gif)
 
 ### Allocating Memory In Destination Image
 
 We now need to allocate a block of memory of size `SizeOfImage` in the destination process that will be our new `ImageBaseAddress` of the source image. Ideally, we would allocate new memory at ImageBaseAddress of the destination image, however I was getting an error `ERROR_INVALID_ADDRESS,`although I could see the memory at that address was properly unmapped. Additionally it was committed previously and contained the destination image:
 
-![Not sure if this is the main reason the lab failed.](../.assets/labs/Screenshot_from_2019-04-28_18-40-56.png)
+![Not sure if this is the main reason the lab failed.](../.assets/labs/hollowing-12.png)
 
 Microsoft on `ERROR_INVALID_ADDRESS`:
 
@@ -134,31 +134,31 @@ Interesting to note that even the main reference resource I used for this lab wa
 
 For the above reason, I let the compiler decide where new memory will be allocated. After the memory has been allocated, we need to calculate the delta between the `ImageBaseAddress` of the destination image and the source image's preferred `ImageBase`- this is required for patching the binary during the relocations phase:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_16-59-40.png)
+![](../.assets/labs/hollowing-13.png)
 
 ### Copying Source Image Headers
 
 We can now copy over the source image headers into the newly allocated memory in the destination process:
 
-![](../.assets/labs/Peek_2019-04-28_17-16.gif)
+![](../.assets/labs/hollowing-14.gif)
 
 ### Copying Source Image Sections to Destination Process
 
 Let's now get the first Section Header of the source file and make sure we are reading it correctly by comparing the details via a PE parser:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-08-28.webp)
+![](../.assets/labs/hollowing-15.webp)
 
 We can now copy over all the PE sections of the source file to the destination process. This loop will do it for us:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-12-18.png)
+![](../.assets/labs/hollowing-16.png)
 
 Below shows how a .text section is copied over from the disk to memory:
 
-![](../.assets/labs/Peek_2019-04-28_17-12.gif)
+![](../.assets/labs/hollowing-17.gif)
 
 We can see the bytes on the disk (left) match those in memory (right), so we know the section was copied over successfully - the same will be done with other remaining sections:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-14-51.webp)
+![](../.assets/labs/hollowing-18.webp)
 
 ### Relocation
 
@@ -175,27 +175,27 @@ Relocation table contains:
 
 Here's a diagram of the above points, where Block 1..N are relocation blocks and B1P-BNP are the required patch definitions (relocation type and relocation address) themselves:
 
-![](../.assets/labs/Screenshot_from_2019-05-01_19-38-34.png)
+![](../.assets/labs/hollowing-19.png)
 
 This is how it looks like in the hex dump of a binary regshot.exe (see Updates to know why I switched the binaries):
 
-![](../.assets/labs/Screenshot_from_2019-05-01_19-58-53.webp)
+![](../.assets/labs/hollowing-20.webp)
 
 In order to do relocations in code, we first need to find a pointer to the relocations table, which is essentially a `.reloc` section in our source binary:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-23-57.webp)
+![](../.assets/labs/hollowing-21.webp)
 
 ### Reading First Relocation Block
 
 Now, let's get the information about the fist relocation block and make sure we are reading it correctly:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-27-06.png)
+![](../.assets/labs/hollowing-22.png)
 
 ### Getting Relocations Count
 
 Since we know the relocation block size and the size of an individual relocation entry, we can work out how many relocations this block defines:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-30-39.png)
+![](../.assets/labs/hollowing-23.png)
 
 ### Relocating
 
@@ -210,25 +210,25 @@ Below loop will fix up the required memory locations. It works by:
 
 See Update #2 for more:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-44-19.png)
+![](../.assets/labs/hollowing-24.png)
 
 Below shows how the loop iterates through the relocation entries (cross reference bottom right screen for RVAs) and patches the memory as seen in the top right corner:
 
-![](../.assets/labs/Peek_2019-04-28_17-44.gif)
+![](../.assets/labs/hollowing-25.gif)
 
 ### Changing AddressOfEntryPoint
 
 After the fix-ups are done, we need to capture the destination process thread context, since it conains a pointer to the `eax` register which we will need to update with `AddressOfEntryPoint` of the source image:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-47-47.png)
+![](../.assets/labs/hollowing-26.png)
 
 Once that is done, we can update the `AddressOfEntryPoint` of the source image, update the thread with the new entry point and resume the thread:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-48-03.png)
+![](../.assets/labs/hollowing-27.png)
 
 At this point, if we compile and run the program, our cmd.exe should be launched inside the hollowed out calc.exe. Unfortunately, in my lab environment, this failed with:
 
-![](../.assets/labs/Screenshot_from_2019-04-28_17-53-11.png)
+![](../.assets/labs/hollowing-28.png)
 
 I must have messed something up along the way. Having said that, I tried compiling and running the POC provided at [https://github.com/m0n0ph1/Process-Hollowing](https://github.com/m0n0ph1/Process-Hollowing) and cross referenced results of my program with the POC - everything matched up, includig the final error :)
 
@@ -238,7 +238,7 @@ If you are reading this and you see what I have missed, as always, I want to hea
 
 After talking to [@mumbai](https://twitter.com/ilove2pwn\_), the issue I was having with memory allocation in the destination process at the `ImageBaseAddress` is now magically gone (?). This means that I can now perform process hollowing and I will be using notepad.exe (line 28) as the destination process and regshot.exe (line 42) will be written to the hollowed notepad.exe process:
 
-![](../.assets/labs/Screenshot_from_2019-04-29_21-15-38.png)
+![](../.assets/labs/hollowing-29.png)
 
 Below is a powershell one-liner that constantly checks if there's a notepad.exe process running (our destination process). Once found, it checks if a process `*regshot*` (our source binary) is running (to prove that it is not, since it should be hidden inside the notepad.exe) and breaks the loop:
 
@@ -248,7 +248,7 @@ while(1) { get-process | ? {$_.name -match 'notepad'} | % { $_; get-process "*re
 
 Below shows this all in action - once the program is compiled and executed, notepad.exe is launched, powershell loop (top right) stops. Note how regshot.exe is not visible in the process list, however when closing it, notepad.exe gets killed together - the hollow is successful:
 
-![](../.assets/labs/Peek_2019-04-29_21-27.gif)
+![](../.assets/labs/hollowing-30.gif)
 
 ## Update #2
 
@@ -267,11 +267,11 @@ $$
 0040E7A5 - 80000h = 38E7A5
 $$
 
-![](../.assets/labs/Screenshot_from_2019-04-30_22-19-42.webp)
+![](../.assets/labs/hollowing-31.webp)
 
 After executing the code line 118 (top left in the screenshot above), `0040E7A5` got patched to the new location `0038E7A5` matching the new image base `00380000`that of notepad.exe (destination process):
 
-![](../.assets/labs/Screenshot_from_2019-04-30_22-58-35.png)
+![](../.assets/labs/hollowing-32.png)
 
 ## Code
 

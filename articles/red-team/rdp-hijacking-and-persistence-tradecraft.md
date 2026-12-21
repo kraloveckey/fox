@@ -68,7 +68,7 @@ cmd /k tscon 2 /dest:console
 
 Looking at the logs, `tscon.exe` being executed as a `SYSTEM` user is something you may want to investigate further to make sure this is not a lateral movement attempt:
 
-![](../.assets/labs/rdp-logs_1_.png)
+![](../.assets/labs/rdp-01.png)
 
 Also, note how `event_data.LogonID` and event\_ids `4778` (logon) and `4779` (logoff) events can be used to figure out which desktop sessions got disconnected/reconnected:
 

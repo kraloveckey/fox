@@ -3,7 +3,7 @@
 **[← Back to Articles Catalog](../README.md)** · **[🦊 Fox Main Cheat Sheet](../../README.md)**
 
 <p align="center">
-  <img src="../.assets/csfalcon/BackGround.png" width="760" alt="Inside the Falcon How CrowdStrike Catches You">
+  <img src="../.assets/csfalcon/cover.png" width="760" alt="Inside the Falcon How CrowdStrike Catches You">
 </p>
 
 > [!NOTE]
@@ -74,7 +74,7 @@
 
 lets see whats Driver There used
 
-![image.png](../.assets/csfalcon/image.png)
+![image.png](../.assets/csfalcon/fig-01.png)
 
 ### user-mode
 
@@ -83,19 +83,19 @@ they used
 - CSFalconService.exe
 - CSFalconContainer.exe
 
-![image.png](../.assets/csfalcon/image-1.png)
+![image.png](../.assets/csfalcon/fig-02.png)
 
 ### csagent.sys Reverse
 
 #### import Dll From `csagent.sys`
 
-![image.png](../.assets/csfalcon/image-2.png)
+![image.png](../.assets/csfalcon/fig-03.png)
 
 we can see here 5 important sys
 
 1- FLTMGR.SYS ⇒ its mean `Registered minifilter driver` to can see all operation file system like Create or Delete ,Ex :**kernel-mode APIs** `FltRegisterFilter, FltStartFiltering, FltGetFileNameInformation`
 
-![image.png](../.assets/csfalcon/image-3.png)
+![image.png](../.assets/csfalcon/fig-04.png)
 
 2- NETIO.SYS ⇒ used for lower-level network stack to handle the network packets and give him visibility on network traffic
 
@@ -110,25 +110,25 @@ we can see here 5 important sys
 
 Lets see For Example `PsSetCreateProcessNotifyRoutineEx`
 
-![image.png](../.assets/csfalcon/image-4.png)
+![image.png](../.assets/csfalcon/fig-05.png)
 
 *the process-notify import we pivot on: PsSetCreateProcessNotifyRoutineEx.*
 
 Cross Ref
 
-![image.png](../.assets/csfalcon/image-5.png)
+![image.png](../.assets/csfalcon/fig-06.png)
 
 *cross-references to PsSetCreateProcessNotifyRoutineEx where the callback gets registered.*
 
 if not found will do a fallback on `PsSetCreateProcessNotifyRoutineEx`
 
-![image.png](../.assets/csfalcon/image-6.png)
+![image.png](../.assets/csfalcon/fig-07.png)
 
 *the driver resolves PsSetCreateProcessNotifyRoutineEx2 dynamically via MmGetSystemRoutineAddress, falling back to the Ex variant.*
 
 anyway the Callback Functio register in n`sub_1400C3310` ⇒ CS_ProcessNotifyCallback
 
-![image.png](../.assets/csfalcon/image-7.png)
+![image.png](../.assets/csfalcon/fig-08.png)
 
 *the registered callback sub_1400C3310 (CS_ProcessNotifyCallback)  a thin wrapper into the real handler.*
 
@@ -136,7 +136,7 @@ good we now got some Spicy function lest first analysis all in `sub_1400C3320` t
 
 #### Process Creation
 
-![*process-creation branch: non-NULL CreateInfo (a4) → sub_1400C39A8 allocates the internal tracking record.*](../.assets/csfalcon/image-8.png)
+![*process-creation branch: non-NULL CreateInfo (a4) → sub_1400C39A8 allocates the internal tracking record.*](../.assets/csfalcon/fig-09.png)
 
 *process-creation branch: non-NULL CreateInfo (a4) → sub_1400C39A8 allocates the internal tracking record.*
 
@@ -148,7 +148,7 @@ a4 is a `CreateInfo` if not Null That’s Mean process creation
 
 sub_1400C3BEC ⇒ CS_GetExistingProcessRecord
 
-![*termination branch: CS_GetExistingProcessRecord marks the record terminated and records exit status/time.*](../.assets/csfalcon/image-9.png)
+![*termination branch: CS_GetExistingProcessRecord marks the record terminated and records exit status/time.*](../.assets/csfalcon/fig-10.png)
 
 *termination branch: CS_GetExistingProcessRecord marks the record terminated and records exit status/time.*
 
@@ -164,13 +164,13 @@ sub_1400C3BEC ⇒ CS_GetExistingProcessRecord
 
 `if (v18 < 0) → *(a4 + 64) = v18` this is the critical line. Offset 64 in CreateInfo is the **CreationStatus** field. If the detection engine returns a negative NTSTATUS in v18, it’s written here, which **blocks the process from being created** this is CrowdStrike’s process-kill mechanism.
 
-![*the kill mechanism: a negative NTSTATUS written to CreateInfo+64 (CreationStatus) blocks the process from ever starting.*](../.assets/csfalcon/image-10.png)
+![*the kill mechanism: a negative NTSTATUS written to CreateInfo+64 (CreationStatus) blocks the process from ever starting.*](../.assets/csfalcon/fig-11.png)
 
 *the kill mechanism: a negative NTSTATUS written to CreateInfo+64 (CreationStatus) blocks the process from ever starting.*
 
 #### Event Dispatch
 
-![*event dispatch: acquire context, compute event-type ID (1=create, 2=terminate), call the detection/dispatch path.*](../.assets/csfalcon/image-11.png)
+![*event dispatch: acquire context, compute event-type ID (1=create, 2=terminate), call the detection/dispatch path.*](../.assets/csfalcon/fig-12.png)
 
 *event dispatch: acquire context, compute event-type ID (1=create, 2=terminate), call the detection/dispatch path.*
 
@@ -187,7 +187,7 @@ Now lets Jump into theses 2 function
 
 the main function to get info about process it `sub_1400C42F4` we found it into `sub_1400C39A8 (CS_AllocProcessRecord)`
 
-![*inside CS_AllocProcessRecord: the call to sub_1400C42F4 (CS_GetProcessImagePath) that gathers the new process’s image path.*](../.assets/csfalcon/image-12.png)
+![*inside CS_AllocProcessRecord: the call to sub_1400C42F4 (CS_GetProcessImagePath) that gathers the new process’s image path.*](../.assets/csfalcon/fig-13.png)
 
 *inside CS_AllocProcessRecord: the call to sub_1400C42F4 (CS_GetProcessImagePath) that gathers the new process’s image path.*
 
@@ -195,13 +195,13 @@ lest jump into `sub_1400C42F4(CS_GetProcessImagePath)`
 
 we can see here if the process id is 4 which is system process Return 0xC0000225LL ⇒ `STATUS_NOT_FOUND`
 
-![*PID 4 (the System process) short-circuits with STATUS_NOT_FOUND (0xC0000225) skipped entirely.*](../.assets/csfalcon/image-13.png)
+![*PID 4 (the System process) short-circuits with STATUS_NOT_FOUND (0xC0000225) skipped entirely.*](../.assets/csfalcon/fig-14.png)
 
 *PID 4 (the System process) short-circuits with STATUS_NOT_FOUND (0xC0000225) skipped entirely.*
 
 now
 
-![*CS_GetProcessImagePath: fast path grabs FileObject from CreateInfo; slow path calls CS_QueryImageName + CS_NormalizePath.*](../.assets/csfalcon/image-14.png)
+![*CS_GetProcessImagePath: fast path grabs FileObject from CreateInfo; slow path calls CS_QueryImageName + CS_NormalizePath.*](../.assets/csfalcon/fig-15.png)
 
 *CS_GetProcessImagePath: fast path grabs FileObject from CreateInfo; slow path calls CS_QueryImageName + CS_NormalizePath.*
 
@@ -223,7 +223,7 @@ so This function retrieves the process image path via two strategies: fast path 
 - `CS_AcquireEventBuffer(1002)` requests process event buffer. If fails → logs error 11, process passes with no detection or telemetry.
 - event metadata setup: `2097872` (event flags), `0x10003E9` (event type ID).
 
-![*the early gates: CS_IsSensorEnabled, g_DetectionEngine, g_SensorConfig+56, CS_AcquireEventBuffer any failure passes the process through unchecked.*](../.assets/csfalcon/image-15.png)
+![*the early gates: CS_IsSensorEnabled, g_DetectionEngine, g_SensorConfig+56, CS_AcquireEventBuffer any failure passes the process through unchecked.*](../.assets/csfalcon/fig-16.png)
 
 *the early gates: CS_IsSensorEnabled, g_DetectionEngine, g_SensorConfig+56, CS_AcquireEventBuffer any failure passes the process through unchecked.*
 
@@ -239,7 +239,7 @@ so This function retrieves the process image path via two strategies: fast path 
     - If both present → calls with 5186 = full detection rule matching (compares against cloud-loaded IOCs and rules).
 - if either missing → event cleanup, `v9 = 0`, logs error 14 (“incomplete data, skipping detection”).
 
-![*the creation path: 552-byte alloc → CS_BuildCreationEvent → vtable selectors 72/6/10, then 5186 for full rule matching when hash and signature both resolved.*](../.assets/csfalcon/image-16.png)
+![*the creation path: 552-byte alloc → CS_BuildCreationEvent → vtable selectors 72/6/10, then 5186 for full rule matching when hash and signature both resolved.*](../.assets/csfalcon/fig-17.png)
 
 *the creation path: 552-byte alloc → CS_BuildCreationEvent → vtable selectors 72/6/10, then 5186 for full rule matching when hash and signature both resolved.*
 
@@ -273,7 +273,7 @@ sub_14021DE90(a1, 134218483, g_DetectionEngine);   // register event, type ID 0x
 
 So the event is a polymorphic object with **4 interface pointers**. `g_DetectionEngine` is the global engine handle  same one we keep seeing. `0x80002F3` is the event type ID for “process create”.
 
-![*CS_BuildCreationEvent wires the event as a COM-like object: 4 interface pointers + type ID 0x80002F3 ("process create").*](../.assets/csfalcon/image-17.png)
+![*CS_BuildCreationEvent wires the event as a COM-like object: 4 interface pointers + type ID 0x80002F3 ("process create").*](../.assets/csfalcon/fig-18.png)
 
 *CS_BuildCreationEvent wires the event as a COM-like object: 4 interface pointers + type ID 0x80002F3 ("process create").*
 
@@ -293,7 +293,7 @@ CS_RefProcessRecord(a2);                       // sub_1400C4784  refcount++ on a
 
 Ref-count bump first (`CS_RefProcessRecord`)  the event holds a reference so the record can’t be freed underneath it while in flight. Image path / command line use a lazy pattern: cached flag set → return cached pointer; else allocate a node, fill, submit telemetry, cache. Computed once, reused.
 
-![*refcount bump, then the core fields copied from the process record into the event: PID, parent PID, image path, command line, flags.*](../.assets/csfalcon/image-18.png)
+![*refcount bump, then the core fields copied from the process record into the event: PID, parent PID, image path, command line, flags.*](../.assets/csfalcon/fig-19.png)
 
 *refcount bump, then the core fields copied from the process record into the event: PID, parent PID, image path, command line, flags.*
 
@@ -305,7 +305,7 @@ if ( CS_GetProcessTokenInfo(a2, a1 + 424) < 0 )  // sub_1400C4F78  SID / integri
     *(a1 + 424) = 0;
 ```
 
-![*CS_GetProcessTokenInfo resolves the user SID / integrity level into +424 how the sensor knows who ran the process.*](../.assets/csfalcon/image-19.png)
+![*CS_GetProcessTokenInfo resolves the user SID / integrity level into +424 how the sensor knows who ran the process.*](../.assets/csfalcon/fig-20.png)
 
 *CS_GetProcessTokenInfo resolves the user SID / integrity level into +424 how the sensor knows who ran the process.*
 
@@ -318,7 +318,7 @@ if ( CS_GetProcessTokenInfo(a2, a1 + 424) < 0 )  // sub_1400C4F78  SID / integri
 
 Selector **8** = signing/certificate lookup, **9** = reputation/hash. Both keyed by PID + a record field. If either fails, the field is zeroed (event still ships).
 
-![*two engine vtable calls: selector 8 = signer/certificate chain, selector 9 = reputation/hash. Failure zeroes the field; event still ships.*](../.assets/csfalcon/image-20.png)
+![*two engine vtable calls: selector 8 = signer/certificate chain, selector 9 = reputation/hash. Failure zeroes the field; event still ships.*](../.assets/csfalcon/fig-21.png)
 
 *two engine vtable calls: selector 8 = signer/certificate chain, selector 9 = reputation/hash. Failure zeroes the field; event still ships.*
 
@@ -356,7 +356,7 @@ if ( v15 ) {
 - **bit 1**  image file is part of an active **transaction** (`IoGetTransactionParameterBlock`). Classic **process doppelgänging** / TxF-launch detection  malware maps an image from inside a transaction that later rolls back. Flagged right here.
 - **bit 2 / bit 4**  two `FILE_OBJECT` flag bytes (offsets 75 / 77), likely write-access / delete-pending state.
 
-![*file/transaction flags at +520: bit 1 = image launched inside a TxF transaction (process doppelgänging), bits 2/4 = FILE_OBJECT state.*](../.assets/csfalcon/image-21.png)
+![*file/transaction flags at +520: bit 1 = image launched inside a TxF transaction (process doppelgänging), bits 2/4 = FILE_OBJECT state.*](../.assets/csfalcon/fig-22.png)
 
 *file/transaction flags at +520: bit 1 = image launched inside a TxF transaction (process doppelgänging), bits 2/4 = FILE_OBJECT state.*
 
@@ -378,7 +378,7 @@ ObfDereferenceObject(v10);                     // drop the token ref
 
 If we have both a token and a resolved SID, a final engine call stores a context handle at `+528`. Then it validates and **deep-copies** the process short-name so the event owns its own string copy, and drops the token reference from step 3.
 
-![*final engine call stores a verdict/context handle at +528, then deep-copies the process short name so the event owns its own string.*](../.assets/csfalcon/image-22.png)
+![*final engine call stores a verdict/context handle at +528, then deep-copies the process short name so the event owns its own string.*](../.assets/csfalcon/fig-23.png)
 
 *final engine call stores a verdict/context handle at +528, then deep-copies the process short name so the event owns its own string.*
 
@@ -460,15 +460,15 @@ CS_ThreadCreateCallback(ProcessId, ThreadId, Create):
 
 `CS_DetectRemoteThread` compares the **thread’s owning process** against the **creator context**. A thread whose start address lands in a *different* process than the caller = classic `CreateRemoteThread` injection. Fires only when: not a system thread, has a resolved start address, and `byte_1402FB824` (config flag) is set.
 
-![*CS_ThreadCreateCallback entry: PASSIVE_LEVEL / APC guards, then the thread-create vs thread-exit split.*](../.assets/csfalcon/image-23.png)
+![*CS_ThreadCreateCallback entry: PASSIVE_LEVEL / APC guards, then the thread-create vs thread-exit split.*](../.assets/csfalcon/fig-24.png)
 
 *CS_ThreadCreateCallback entry: PASSIVE_LEVEL / APC guards, then the thread-create vs thread-exit split.*
 
-![*CS_DetectRemoteThread: start address in a different process than the caller = classic CreateRemoteThread injection.*](../.assets/csfalcon/image-24.png)
+![*CS_DetectRemoteThread: start address in a different process than the caller = classic CreateRemoteThread injection.*](../.assets/csfalcon/fig-25.png)
 
 *CS_DetectRemoteThread: start address in a different process than the caller = classic CreateRemoteThread injection.*
 
-![*the 360-byte thread event (‘Tes1’) built and submitted with ProcessId, ThreadId and the resolved start address.*](../.assets/csfalcon/image-25.png)
+![*the 360-byte thread event (‘Tes1’) built and submitted with ProcessId, ThreadId and the resolved start address.*](../.assets/csfalcon/fig-26.png)
 
 *the 360-byte thread event (‘Tes1’) built and submitted with ProcessId, ThreadId and the resolved start address.*
 
@@ -497,14 +497,14 @@ CS_LoadImageCallback(FullImageName, ProcessId, ImageInfo):
 - **Main-image detection** compares loaded image base to `PsGetProcessSectionBaseAddress`  correlates image-load to process-create.
 - **PE header parsed in kernel** (`RtlImageNtHeader`) → characteristics/subsystem/machine become telemetry. Malformed PE = interesting fuzz target.
     
-    ![*RtlImageNtHeader parses the PE in kernel; Characteristics / DllCharacteristics / Subsystem / Machine become telemetry (a fuzz surface).*](../.assets/csfalcon/image-26.png)
+    ![*RtlImageNtHeader parses the PE in kernel; Characteristics / DllCharacteristics / Subsystem / Machine become telemetry (a fuzz surface).*](../.assets/csfalcon/fig-27.png)
     
     *RtlImageNtHeader parses the PE in kernel; Characteristics / DllCharacteristics / Subsystem / Machine become telemetry (a fuzz surface).*
     
 
-![image.png](../.assets/csfalcon/image-27.png)
+![image.png](../.assets/csfalcon/fig-28.png)
 
-![*kernel images take a first-class branch (CS_HandleDriverLoad) bring-your-own-vulnerable-driver visibility.*](../.assets/csfalcon/image-28.png)
+![*kernel images take a first-class branch (CS_HandleDriverLoad) bring-your-own-vulnerable-driver visibility.*](../.assets/csfalcon/fig-29.png)
 
 *kernel images take a first-class branch (CS_HandleDriverLoad) bring-your-own-vulnerable-driver visibility.*
 
@@ -537,7 +537,7 @@ CS_CheckHandleAccess(type, targetProc, access):
 - Thread mask `0xFFEDF3FF`  same for `THREAD_SET_CONTEXT`, `SUSPEND_RESUME`, etc.
 - **Self-access exception**  a process opening a handle to itself is always allowed. The escape hatch every EDR needs.
 
-![*CS_CheckHandleAccess: process mask 0xFFEDCFFF / thread mask 0xFFEDF3FF decide “harmless”; VM_READ/WRITE, CREATE_THREAD, DUP_HANDLE trip the check. Self-access always allowed.*](../.assets/csfalcon/image-29.png)
+![*CS_CheckHandleAccess: process mask 0xFFEDCFFF / thread mask 0xFFEDF3FF decide “harmless”; VM_READ/WRITE, CREATE_THREAD, DUP_HANDLE trip the check. Self-access always allowed.*](../.assets/csfalcon/fig-30.png)
 
 *CS_CheckHandleAccess: process mask 0xFFEDCFFF / thread mask 0xFFEDF3FF decide “harmless”; VM_READ/WRITE, CREATE_THREAD, DUP_HANDLE trip the check. Self-access always allowed.*
 
@@ -565,11 +565,11 @@ CS_RegistryCallback(ctx, NotifyClass, Arg2):
 - **User-mode ops fully inspected; kernel-mode almost entirely ignored**  only `RegNtPreDeleteValueKey` (class 47) is looked at from kernel. Same `ExGetPreviousMode()` trust boundary.
 - **Recursion guard** prevents the sensor’s own registry access from re-entering  while set, that thread’s ops aren’t re-inspected.
 
-![*CS_RegistryCallback: kernel-origin ops ignored except RegNtPreDeleteValueKey (class 47); user-origin ops fully inspected.*](../.assets/csfalcon/image-30.png)
+![*CS_RegistryCallback: kernel-origin ops ignored except RegNtPreDeleteValueKey (class 47); user-origin ops fully inspected.*](../.assets/csfalcon/fig-31.png)
 
 *CS_RegistryCallback: kernel-origin ops ignored except RegNtPreDeleteValueKey (class 47); user-origin ops fully inspected.*
 
-![*the recursion-guarded dispatch: KeSetKernelStackSwapEnable(0) pins the stack, guard blocks the sensor’s own registry access from re-entering.*](../.assets/csfalcon/image-31.png)
+![*the recursion-guarded dispatch: KeSetKernelStackSwapEnable(0) pins the stack, guard blocks the sensor’s own registry access from re-entering.*](../.assets/csfalcon/fig-32.png)
 
 *the recursion-guarded dispatch: KeSetKernelStackSwapEnable(0) pins the stack, guard blocks the sensor’s own registry access from re-entering.*
 
@@ -601,7 +601,7 @@ Not just a monitor  provider + sublayers + filters + callouts + injection + its 
 
 Both draw callout descriptors from the same global table (`g_CalloutTable` 0x1402F9A48, `g_CalloutTableCount` 0x1402F9A40), built by 11 per-layer functions.
 
-![*CS_RegisterCallouts_Eng1/Eng2: near-identical loops registering callouts against the two WFP engine handles from a shared callout table.*](../.assets/csfalcon/image-32.png)
+![*CS_RegisterCallouts_Eng1/Eng2: near-identical loops registering callouts against the two WFP engine handles from a shared callout table.*](../.assets/csfalcon/fig-33.png)
 
 *CS_RegisterCallouts_Eng1/Eng2: near-identical loops registering callouts against the two WFP engine handles from a shared callout table.*
 
@@ -615,7 +615,7 @@ one different family: 0x49E4C1703B89653C / 0x3E9AE1EEEEE0CDB1  (layer index 4)
 
 Stable **host/network fingerprint**  `netsh wfp show state` and match these keys.
 
-![*the callout GUIDs (shared prefix 0x4838FD4EC5996155) a stable host/network fingerprint you can match in `netsh wfp show state`.*](../.assets/csfalcon/image-33.png)
+![*the callout GUIDs (shared prefix 0x4838FD4EC5996155) a stable host/network fingerprint you can match in `netsh wfp show state`.*](../.assets/csfalcon/fig-34.png)
 
 *the callout GUIDs (shared prefix 0x4838FD4EC5996155) a stable host/network fingerprint you can match in `netsh wfp show state`.*
 
@@ -638,11 +638,11 @@ CS_FlowEstablishClassify(adapterCtx, layerData, numLayers, flowId, ...):
 - **`FwpsFlowAssociateContext0`** attaches the record so **every packet/stream chunk on that connection is delivered to the callouts *with this record as context***  that’s what makes inspection *stateful*.
 - **Pool tag `'CSFR'`** (`0x52465343`)  `!poolused` shows one per tracked connection. The **10,000-flow cap** is a hard ceiling: beyond it, new flows aren’t tracked.
 
-![*CS_FlowEstablishClassify allocates a per-flow record (pool tag ‘CSFR’) and stores the 5-tuple capped at 10,000 concurrent flows.*](../.assets/csfalcon/image-34.png)
+![*CS_FlowEstablishClassify allocates a per-flow record (pool tag ‘CSFR’) and stores the 5-tuple capped at 10,000 concurrent flows.*](../.assets/csfalcon/fig-35.png)
 
 *CS_FlowEstablishClassify allocates a per-flow record (pool tag ‘CSFR’) and stores the 5-tuple capped at 10,000 concurrent flows.*
 
-![*the FwpsFlowAssociateContext0 loop that attaches the record to every layer what makes packet inspection stateful per-connection.*](../.assets/csfalcon/image-35.png)
+![*the FwpsFlowAssociateContext0 loop that attaches the record to every layer what makes packet inspection stateful per-connection.*](../.assets/csfalcon/fig-36.png)
 
 *the FwpsFlowAssociateContext0 loop that attaches the record to every layer what makes packet inspection stateful per-connection.*
 
@@ -666,11 +666,11 @@ CS_InjectTransportPacket(...flowId, proto, ...):
 
 Inject a **TCP RST/FIN** into a flagged flow → connection dies (C2 kill). Or inject/replace stream data → sinkhole.
 
-![*CS_InjectTransportPacket: copies payload into a ‘pPDd’ buffer, builds the MDL + NET_BUFFER_LIST for injection.*](../.assets/csfalcon/image-36.png)
+![*CS_InjectTransportPacket: copies payload into a ‘pPDd’ buffer, builds the MDL + NET_BUFFER_LIST for injection.*](../.assets/csfalcon/fig-37.png)
 
 *CS_InjectTransportPacket: copies payload into a ‘pPDd’ buffer, builds the MDL + NET_BUFFER_LIST for injection.*
 
-![*the protocol branch: proto == 6 (TCP) → FwpsStreamInjectAsync0, else FwpsInjectTransportSendAsync1 the connection-kill primitive.*](../.assets/csfalcon/image-37.png)
+![*the protocol branch: proto == 6 (TCP) → FwpsStreamInjectAsync0, else FwpsInjectTransportSendAsync1 the connection-kill primitive.*](../.assets/csfalcon/fig-38.png)
 
 *the protocol branch: proto == 6 (TCP) → FwpsStreamInjectAsync0, else FwpsInjectTransportSendAsync1 the connection-kill primitive.*
 
@@ -689,7 +689,7 @@ CS_KillFlaggedFlows(ctx):
 
 `CS_ResetFlow` (0x1401D626C) calls the injection primitive to inject a **TCP reset** into the flow. The application just sees its connection drop. That’s the mechanical answer to “how does CrowdStrike kill C2 traffic”: it doesn’t ask the firewall to block  it **injects a reset into the live flow it’s been tracking.**
 
-![*CS_KillFlaggedFlows walks tracked flows in bounded batches and calls CS_ResetFlow → injects a TCP reset. This is how C2 gets killed.*](../.assets/csfalcon/image-38.png)
+![*CS_KillFlaggedFlows walks tracked flows in bounded batches and calls CS_ResetFlow → injects a TCP reset. This is how C2 gets killed.*](../.assets/csfalcon/fig-39.png)
 
 *CS_KillFlaggedFlows walks tracked flows in bounded batches and calls CS_ResetFlow → injects a TCP reset. This is how C2 gets killed.*
 
@@ -719,7 +719,7 @@ CS_RegisterMinifilter(state):
 
 Runs under a critical region + state machine (`dword_140515008`: 1=unregistered, 2=registering, other=active) so registration can’t race.
 
-![the minifilter registration, guarded by a state machine](../.assets/csfalcon/image-39.png)
+![the minifilter registration, guarded by a state machine](../.assets/csfalcon/fig-40.png)
 
 the minifilter registration, guarded by a state machine
 
@@ -744,7 +744,7 @@ The `OperationRegistration` array at `0x1402B4880` hooks **12 IRP major function
 
 Near-total file-system coverage. Most security-relevant: `SET_INFORMATION` (delete/rename) and `ACQUIRE_FOR_SECTION` (about to execute/memory-map  complements the image-load callback).
 
-![12 IRP majors hooked  near-total file-system visibility](../.assets/csfalcon/image-40.png)
+![12 IRP majors hooked  near-total file-system visibility](../.assets/csfalcon/fig-41.png)
 
 12 IRP majors hooked  near-total file-system visibility
 
@@ -762,7 +762,7 @@ CS_FltPreCreate(Data):
 
 Real logic lives in per-op handlers: `CS_FltPreCreate` → `CS_HandleFileCreate` (0x1400A2834); `CS_FltPreSetInfo` → `CS_HandleFileSetInfo` (0x14009E2F4, delete/rename); `CS_FltPreDeviceControl` → `CS_HandleFileDeviceControl` (0x1400A7190). Note `g_TraceEnabled & 2`  same global as the network layer (`& 1`), different bit.
 
-![every FLT callback is a thin trace shim around the real handler  same pattern as the rest of the sensor](../.assets/csfalcon/image-41.png)
+![every FLT callback is a thin trace shim around the real handler  same pattern as the rest of the sensor](../.assets/csfalcon/fig-42.png)
 
 every FLT callback is a thin trace shim around the real handler  same pattern as the rest of the sensor
 
@@ -812,11 +812,11 @@ DllInitialize():
 
 cspcm4 uses a **named `Ex` callback object as a singleton rendezvous**. First CS module to init creates the object and publishes a broker callback; later modules just *notify* the existing object and exchange context pointers. `Pcm_BrokerCallback` (0x180001010) is trivial: `*Argument1 = qword_180005168`  whoever calls gets a pointer to the shared context. Classic way for a driver family to share one trusted state block without exporting it by symbol.
 
-![named-callback singleton: first loader owns the context, others rendezvous](../.assets/csfalcon/image-42.png)
+![named-callback singleton: first loader owns the context, others rendezvous](../.assets/csfalcon/fig-43.png)
 
 named-callback singleton: first loader owns the context, others rendezvous
 
-![the actual ‘pinned’ 4 KB code page being copied into resident context.](../.assets/csfalcon/image-43.png)
+![the actual ‘pinned’ 4 KB code page being copied into resident context.](../.assets/csfalcon/fig-44.png)
 
 the actual ‘pinned’ 4 KB code page being copied into resident context.
 
@@ -843,11 +843,11 @@ Pcm_RegisterCallbackSlot(id, fn, &old):     // ord 802  the interesting one
 
 A fixed **16-entry `{id, fn}` table** under a fast mutex. Other CS drivers register handlers here by id; the broker dispatches. `Pcm_InitApc` (0x180001340) wraps `KeInitializeApc`  cspcm4 owns the **APC machinery** the sensor uses to run code in a target thread’s context.
 
-![cspcm4’s inter-module callback registry  16 slots](../.assets/csfalcon/image-44.png)
+![cspcm4’s inter-module callback registry  16 slots](../.assets/csfalcon/fig-45.png)
 
 cspcm4’s inter-module callback registry  16 slots
 
-![the sensor’s APC-injection primitive lives here.](../.assets/csfalcon/image-45.png)
+![the sensor’s APC-injection primitive lives here.](../.assets/csfalcon/fig-46.png)
 
 the sensor’s APC-injection primitive lives here.
 
@@ -855,7 +855,7 @@ the sensor’s APC-injection primitive lives here.
 
 `.rdata` holds **six 40-char SHA-1 hex strings** collected into a pointer array at `0x1800044E0`. Honest note: in this module the array has **no direct code xref**  nothing in cspcm4’s `.text` reads it. That implies the strings are **identity/allowlist data consumed elsewhere** (read via the pinned page by csagent, or matched by higher-level integrity logic). They look exactly like an **allowlist of trusted module SHA-1s**  but the comparison isn’t performed here.
 
-![embedded SHA-1 allowlist  data only, compared by the consumer, not here.](../.assets/csfalcon/824c8fe2-fd0d-4cce-abdc-03cf8781b1ac.png)
+![embedded SHA-1 allowlist  data only, compared by the consumer, not here.](../.assets/csfalcon/fig-47.png)
 
 embedded SHA-1 allowlist  data only, compared by the consumer, not here.
 
@@ -867,11 +867,11 @@ embedded SHA-1 allowlist  data only, compared by the consumer, not here.
 
 The kernel driver is only **half** the sensor. The other half does what the kernel can’t easily do: DNS analysis, browser-credential-theft detection, PowerShell/script inspection via AMSI, device posture, and **Identity Protection** (Kerberos/NTLM/LDAP). The service is a modern async C++ actor-model binary (`ActivatableClass<...Actor, Actors>`)  the RTTI class names lay the whole architecture out.
 
-![image.png](../.assets/csfalcon/image-46.png)
+![image.png](../.assets/csfalcon/fig-48.png)
 
-![image.png](../.assets/csfalcon/image-47.png)
+![image.png](../.assets/csfalcon/fig-49.png)
 
-![image.png](../.assets/csfalcon/image-48.png)
+![image.png](../.assets/csfalcon/fig-50.png)
 
 the service’s own type metadata reveals every detection subsystem.
 
@@ -890,9 +890,9 @@ CSFalconService.exe (SYSTEM)
 
 `Observable<DnsResult>` pushes results to `IObserver<DnsResult>`s; `DnsQueryBatchActor` batches lookups. Correlates process/network events to **domain names** (kernel WFP sees IPs; this sees names), flags C2/known-bad domains.
 
-![image.png](../.assets/csfalcon/image-49.png)
+![image.png](../.assets/csfalcon/fig-51.png)
 
-![the DNS-monitoring subsystem (NetworkPolling::DnsResolver).](../.assets/csfalcon/image-50.png)
+![the DNS-monitoring subsystem (NetworkPolling::DnsResolver).](../.assets/csfalcon/fig-52.png)
 
 the DNS-monitoring subsystem (NetworkPolling::DnsResolver).
 
@@ -900,11 +900,11 @@ the DNS-monitoring subsystem (NetworkPolling::DnsResolver).
 
 Registry: `SOFTWARE\Microsoft\AMSI\Providers`. **CrowdStrike registers itself as an AMSI provider**  its scan callback receives every script buffer *decoded*, the moment it’s about to execute. Catches obfuscated PowerShell, fileless/in-memory scripts, LOLBin abuse. This is why “just base64-encode your PowerShell” doesn’t evade  AMSI hands over the decoded script, not the encoded command line.
 
-![image.png](../.assets/csfalcon/image-51.png)
+![image.png](../.assets/csfalcon/fig-53.png)
 
-![image.png](../.assets/csfalcon/image-52.png)
+![image.png](../.assets/csfalcon/fig-54.png)
 
-![image.png](../.assets/csfalcon/image-53.png)
+![image.png](../.assets/csfalcon/fig-55.png)
 
 CrowdStrike registers as an AMSI provider  scripts arrive decoded.
 
@@ -912,9 +912,9 @@ CrowdStrike registers as an AMSI provider  scripts arrive decoded.
 
 Policy keys `Software\Policies\Google\Chrome\ExtensionSettings` (+ allow/block, `NativeMessagingAllowlist`), Edge + Firefox equivalents, plus browser **User Data** paths where `Login Data`/`Cookies` live. Extension governance + **infostealer detection** (awareness of browser credential stores). Kernel Object callback stops LSASS dumping; this watches the *browser* stores.
 
-![image.png](../.assets/csfalcon/e422d1da-6055-477b-9dc0-736c0b854e1c.png)
+![image.png](../.assets/csfalcon/fig-56.png)
 
-![browser extension governance + credential-store monitoring.](../.assets/csfalcon/image-54.png)
+![browser extension governance + credential-store monitoring.](../.assets/csfalcon/fig-57.png)
 
 browser extension governance + credential-store monitoring.
 
@@ -926,11 +926,11 @@ browser extension governance + credential-store monitoring.
 
 Largest user-mode subsystem, behind the RPC server. `EndpointQueryActor`/`EndpointServer` answer endpoint-enrichment queries over the **`CsIntegRpcServer`** RPC interface (UUID `88F4E894-942A-40D8-BA06-89442D8DA600`). `IdpPolicyManagerActor` + `IValueProvider<...>` evaluate rules against identity/endpoint attributes; `IdpMfaUiManagerActor` drives the MFA prompt. Catches **identity attacks**  pass-the-hash, Kerberoasting fallout, anomalous NTLM, lateral movement  and can force step-up MFA.
 
-![Falcon Identity Threat Detection  the endpoint-side actors.](../.assets/csfalcon/image-55.png)
+![Falcon Identity Threat Detection  the endpoint-side actors.](../.assets/csfalcon/fig-58.png)
 
 Falcon Identity Threat Detection  the endpoint-side actors.
 
-![the CsIntegration EndpointServer  the RPC handler implementation.](../.assets/csfalcon/image-56.png)
+![the CsIntegration EndpointServer  the RPC handler implementation.](../.assets/csfalcon/fig-59.png)
 
 the CsIntegration EndpointServer  the RPC handler implementation.
 
@@ -943,13 +943,13 @@ the CsIntegration EndpointServer  the RPC handler implementation.
 - **Named pipes:** `\\.\pipe\CrowdStrike\`, `\\.\pipe\CS\`.
 - **RPC:** `CsIntegRpcServer` on `ncalrpc`, `RPC_IF_ALLOW_SECURE_ONLY`, `RpcServerRegisterAuthInfoW` (NTLM/Negotiate), + a security callback requiring `PKT_PRIVACY`.
 
-![image.png](../.assets/csfalcon/image-57.png)
+![image.png](../.assets/csfalcon/fig-60.png)
 
-![the CsInteg RPC interface registration.](../.assets/csfalcon/image-58.png)
+![the CsInteg RPC interface registration.](../.assets/csfalcon/fig-61.png)
 
 the CsInteg RPC interface registration.
 
-![the per-call gate  checks transport auth level, **not caller identity** (authentication without authorization](../.assets/csfalcon/image-59.png)
+![the per-call gate  checks transport auth level, **not caller identity** (authentication without authorization](../.assets/csfalcon/fig-62.png)
 
 the per-call gate  checks transport auth level, **not caller identity** (authentication without authorization
 
@@ -961,13 +961,13 @@ The security model is **“authenticated + encrypted transport”**  it verifies
 
 We’ve seen every place the sensor *sees* you. Now: when an event is built, how does it become a kill/allow decision?
 
-![image.png](../.assets/csfalcon/image-60.png)
+![image.png](../.assets/csfalcon/fig-63.png)
 
 ### The event is a C++-style object
 
 The one vtable that matters is at `event+32`. Everything downstream talks through two calls: `CS_EventGetId` (event sequence ID) and `CS_EventGetField` (0x140378F80)  a big `switch(selector)` returning/lazily-computing a field. The `72 / 6 / 10 / 5186` numbers are **method selectors** on this object.
 
-![the object’s method table decoded.](../.assets/csfalcon/image-61.png)
+![the object’s method table decoded.](../.assets/csfalcon/fig-64.png)
 
 the object’s method table decoded.
 
@@ -987,7 +987,7 @@ case 72:
 
 That indirect call is the actual **match-against-cloud-rules** call. The matcher is inside the loaded content object, not in csagent. Keyed on **file hash + signature + event context**. `0xC0000065` (“no matching rule”) = clean, not logged.
 
-![where ‘is this malware?’ gets answered.](../.assets/csfalcon/image-62.png)
+![where ‘is this malware?’ gets answered.](../.assets/csfalcon/fig-65.png)
 
 where ‘is this malware?’ gets answered.
 
@@ -1004,9 +1004,9 @@ if ( (BYTE12(v42) & 2) != 0 )   // "block" flag set by the engine
 
 - `v39` is the same value copied into **`CreateInfo->CreationStatus` (+64)**. Negative NTSTATUS there = Windows aborts process creation. Block chain: **engine sets bit 1 → verdict copied → written to CreationStatus → process never runs.**
 
-![image.png](../.assets/csfalcon/image-63.png)
+![image.png](../.assets/csfalcon/fig-66.png)
 
-![image.png](../.assets/csfalcon/image-64.png)
+![image.png](../.assets/csfalcon/fig-67.png)
 
 verdict ⇒ block chain
 
@@ -1027,7 +1027,7 @@ if (!flag)
 
 How CrowdStrike catches **process hollowing / CreateRemoteThread launches**  the callback fires in the injector’s context, and these codes ask the filter “does the creator match the image?”
 
-![the injection-detection layer.](../.assets/csfalcon/image-65.png)
+![the injection-detection layer.](../.assets/csfalcon/fig-68.png)
 
 the injection-detection layer.
 
@@ -1068,7 +1068,7 @@ CS_SetDetectionEngine(a1, cmd, subcmd, engineObject):
 
 The engine arrives as a fully-formed **object** via the magic command pair **`(1021, 2000)`**. The driver stores the pointer and calls the initializer. `CS_ResetDetectionEngine` (0x140378104) does the Reverse releases and nulls `g_DetectionEngine`  so the engine can be **swapped at runtime**. Content-update mechanism in three functions.
 
-![the detection engine is *installed at runtime*, not compiled in.](../.assets/csfalcon/image-66.png)
+![the detection engine is *installed at runtime*, not compiled in.](../.assets/csfalcon/fig-69.png)
 
 the detection engine is *installed at runtime*, not compiled in.
 
@@ -1086,7 +1086,7 @@ case 72:                                       // in CS_EventGetField (0x140378F
 - **The matcher is `engine_vtable[+16]`**  a function *inside the loaded content object*, not in csagent. The driver has no idea how matching works; it calls slot 16 and reads a verdict.
 - Inputs are **file hash + signature + event context**.
 
-![the actual malware decision  a vtable call into cloud-loaded content.](../.assets/csfalcon/image-67.png)
+![the actual malware decision  a vtable call into cloud-loaded content.](../.assets/csfalcon/fig-70.png)
 
 the actual malware decision  a vtable call into cloud-loaded content.
 
@@ -1121,7 +1121,7 @@ Every seam the teardown surfaced, collected in one place:
 
 ### So end to end
 
-![image.png](../.assets/csfalcon/7269dad8-84af-4cbe-9a7e-a3e9c1590c74.png)
+![image.png](../.assets/csfalcon/fig-71.png)
 
 ## Appendix  Function Rename Map
 

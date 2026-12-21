@@ -88,19 +88,19 @@ Let's confirm the trace session is running:
 logman query ppid-spoofing -ets
 ```
 
-![](../.assets/labs/image_564_.png)
+![](../.assets/labs/spoofing-01.png)
 
 Now, let's execute our notepad.exe with a spoofed parent again and let's look at where the log files from our ETW tracing session are saved to:
 
-![](../.assets/labs/image_562_.png)
+![](../.assets/labs/spoofing-02.png)
 
 Open the C:\ppid-spoofing.etl in Windows Event Viewer:
 
-![](../.assets/labs/image_565_.png)
+![](../.assets/labs/spoofing-03.png)
 
 We can find an event with ID 1, saying that notepad was started by a process with PID 6200 (that's our spoofed PPID of the process igfxTray.exe):
 
-![](../.assets/labs/image_567_.png)
+![](../.assets/labs/spoofing-04.png)
 
 If we look at the same data in an XML view (the details tab) and cross check it with our processes tree in Process Explorer, we see:
 
@@ -108,7 +108,7 @@ If we look at the same data in an XML view (the details tab) and cross check it 
 * in red - notepad's spoofed parent process and its PID
 * in black - our malicious program that started notepad with a spoofed  PPID!
 
-![](../.assets/labs/image_568_.png)
+![](../.assets/labs/spoofing-05.png)
 
 From the above, we can conclude that when `ParentProcessId` (red, PID 6200) != `Execution Process ID` (black, PID 11076), we may be looking at a PPID spoofing.
 

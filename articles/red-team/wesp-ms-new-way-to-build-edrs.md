@@ -3,7 +3,7 @@
 **[← Back to Articles Catalog](../README.md)** · **[🦊 Fox Main Cheat Sheet](../../README.md)**
 
 <p align="center">
-  <img src="../.assets/wesp/BackGround.jpg" width="760" alt="WESP: MS's New Way to Build EDRs">
+  <img src="../.assets/wesp/cover.jpg" width="760" alt="WESP: MS's New Way to Build EDRs">
 </p>
 
 > [!NOTE]
@@ -71,11 +71,11 @@
 
 ## Architecture overview
 
-![IDA screenshot](../.assets/wesp/3649de39-2b61-4e32-b8b8-1f3da7855056.png)
+![IDA screenshot](../.assets/wesp/fig-01.png)
 
 Let’s get into the reversing.
 
-![IDA screenshot](../.assets/wesp/e4b2ff11-6c7f-44c8-907f-246e8b226c5e.png)
+![IDA screenshot](../.assets/wesp/fig-02.png)
 
 The full sensor surface of `wesp.sys`, named straight from the PDB.
 
@@ -96,11 +96,11 @@ The default state byte next to each ID decides what happens when no override exi
 
 If either evaluates false, `DriverEntry` returns `0xC00000BB` (`STATUS_NOT_SUPPORTED`). After that it registers the ETW TraceLogging provider **`Microsoft.Windows.WESP.Driver`**.
 
-![IDA screenshot](../.assets/wesp/b0e7a2a2-a4ee-493b-a444-f07c10cd76d3.png)
+![IDA screenshot](../.assets/wesp/fig-03.png)
 
-![IDA screenshot](../.assets/wesp/2fa710e3-5f4a-4810-994b-bf899a16bb7a.png)
+![IDA screenshot](../.assets/wesp/fig-04.png)
 
-![IDA screenshot](../.assets/wesp/d35c46b3-c4d7-4acd-af72-1b4d0b58c35c.png)
+![IDA screenshot](../.assets/wesp/fig-05.png)
 
 WESP is a feature-staged component: two velocity IDs gate the whole driver.
 
@@ -124,7 +124,7 @@ Plus:
 - `fltmgr` registration with pre/post callbacks for create, named-pipe create, mailslot create, read, write, query/set info, query/set EA, directory control, FSCTL, lock, cleanup, set security, query-open, acquire-for-section-sync, volume mount/dismount, PnP and KTM transaction notifications.
 - `fltmgr::Filter::create_port` (`0x1800338D0`) → `FltCreateCommunicationPort("\EspFilterPort")`.
 
-![IDA screenshot](../.assets/wesp/7a486b31-845c-4cc9-b701-23098ed15910.png)
+![IDA screenshot](../.assets/wesp/fig-06.png)
 
 Two thread callbacks: one for lifecycle, one that runs in the *creator’s* context.
 
@@ -150,11 +150,11 @@ Every sensor callback has this same per-event subscription check at a different 
 
 If the stack has less than 16 KB left (`IoGetStackLimits`), the rule engine runs via `KeExpandKernelStackAndCalloutEx(…, 0x6000)`, because the Rust rule evaluation is stack-hungry.
 
-![IDA screenshot](../.assets/wesp/5787e24b-b4ad-404d-84bd-5096442977fc.png)
+![IDA screenshot](../.assets/wesp/fig-07.png)
 
-![IDA screenshot](../.assets/wesp/6e01297b-03ad-453d-aaa3-259988dea43d.png)
+![IDA screenshot](../.assets/wesp/fig-08.png)
 
-![IDA screenshot](../.assets/wesp/0195a192-ddc4-4601-941e-a7aef99fd450.png)
+![IDA screenshot](../.assets/wesp/fig-09.png)
 
 Target thread + creator thread/process in one event: the raw material for remote-thread detection.
 
@@ -180,13 +180,13 @@ Confirmed field catalogue for a thread argument (`ThreadArgument::read_*_propert
 
 **Which thread?** The `ThreadStart` resolver (`resolve_string<ThreadStart>`, `0x18010FF70`) takes a **source selector** per field. Selector `3` reads the thread stored at event `+0x20`, and `4` the thread at `+0xA0`, i.e. the two thread arguments `create_thread_notify_nonsystem` builds (new thread and creator thread). Other selectors pull from the process, file stream, volume or a context key. So one rule can say “new thread’s start address is in `MEM_PRIVATE` + `PAGE_EXECUTE_READWRITE` **and** creator process ≠ owning process”.
 
-![IDA screenshot](../.assets/wesp/d52f6925-512c-4e2e-b15a-11a7072a4496.png)
+![IDA screenshot](../.assets/wesp/fig-10.png)
 
 Start address → backing file: the “shellcode in unbacked memory” check lives here.
 
-![IDA screenshot](../.assets/wesp/71852878-7c32-4ac1-876c-f4dadd00768b.png)
+![IDA screenshot](../.assets/wesp/fig-11.png)
 
-![IDA screenshot](../.assets/wesp/488b9268-3665-443a-8da2-ac7fb1b1f6d5.png)
+![IDA screenshot](../.assets/wesp/fig-12.png)
 
 The unbacked-memory check: start address → MBI in the target process.
 
@@ -223,7 +223,7 @@ The persisted rule format (`wesp_persistence::layout::v0::modify::EventModify`) 
 
 All four carry `AccessMaskModification`. This is the classic “strip `PROCESS_VM_WRITE` / `PROCESS_VM_OPERATION` from handles to a protected process” pattern, made generic and driven by rules.
 
-![IDA screenshot](../.assets/wesp/6cc7a377-d59d-46f7-85d6-2b753d0633a6.png)
+![IDA screenshot](../.assets/wesp/fig-13.png)
 
 Rule-driven access stripping on process/thread/desktop handles.
 
@@ -243,7 +243,7 @@ if ( v57 != nullptr && (AccessState = v57->AccessState) != nullptr )
 
 It is dispatched through `process_rules_with_current_thread_process<FileCreate>`, so the opener’s process, thread and token are available to the rule.
 
-![IDA screenshot](../.assets/wesp/0aee12e6-4f6c-4ed8-aec1-e2389a92e18b.png)
+![IDA screenshot](../.assets/wesp/fig-14.png)
 
 File opens can be silently downgraded, e.g. drop write access to a protected path.
 
@@ -272,23 +272,23 @@ if ( (unsigned __int8)v94 < 5u ) {
 }
 ```
 
-![IDA screenshot](../.assets/wesp/da69dac8-f070-44b1-815f-480dff693d3f.png)
+![IDA screenshot](../.assets/wesp/fig-15.png)
 
 Rule verdict → `CreationStatus`: WESP can block a process launch.
 
 **Registry**, in `cm::callback::registry_callback` (`0x18003D4A0`). The callback **returns** the table status, so the operation fails. This applies to `RegCreateKey`, `RegOpenKey`, `RegDeleteKey`, `RegSetValueKey`, `RegDeleteValueKey`, `RegRenameKey`, `RegQueryKey`, `RegQueryValueKey`, `RegLoadKey` and `RegSetKeySecurity`, each with its own `g_VerdictToStatus_Reg*` table. The other registry events are notify-only.
 
-![IDA screenshot](../.assets/wesp/c469e08c-2f1e-47ad-b081-b9013e0a5ac5.png)
+![IDA screenshot](../.assets/wesp/fig-16.png)
 
-![IDA screenshot](../.assets/wesp/4b53a055-73e3-4d47-a639-d018827732d5.png)
+![IDA screenshot](../.assets/wesp/fig-17.png)
 
-![IDA screenshot](../.assets/wesp/f1743892-fe27-4ae1-b584-00cb8c31b99a.png)
+![IDA screenshot](../.assets/wesp/fig-18.png)
 
 10 registry operations return the verdict status, so the operation fails.
 
 **File system.** All 14 `EspFs*Pre*` handlers share one table, `g_VerdictToFltComplete_FilePreOps` (`0x180443F20`). Each entry is `(status << 32) | 1`. The C layer (e.g. `EspFltPreCreate`, `0x18048E104`) sees the `1`, and the Rust wrapper sets `Data->IoStatus.Status` and returns `FLT_PREOP_COMPLETE`. So reads, writes, set-information (rename/delete), set-security, set-EA, FSCTL, lock, cleanup, queries, directory enumeration, query-open, **section creation** (image mapping) and volume mount can all be **failed** by a rule.
 
-![IDA screenshot](../.assets/wesp/149dbf1a-09a7-4311-bf59-71082a4ea440.png)
+![IDA screenshot](../.assets/wesp/fig-19.png)
 
 Verdict index → `(status<<32)|1` → the minifilter completes the I/O with that error.
 
@@ -300,11 +300,11 @@ Verdict index → `(status<<32)|1` → the minifilter completes the I/O with tha
 
 It also records SMB remote-client info (`GUID_ECP_SRV_OPEN`) and flags opens that are part of process creation (`GUID_ECP_CREATE_USER_PROCESS`).
 
-![IDA screenshot](../.assets/wesp/b73ff314-828c-472d-82cb-7617f8a1f08d.png)
+![IDA screenshot](../.assets/wesp/fig-20.png)
 
-![IDA screenshot](../.assets/wesp/c05f7380-672f-4f7d-a37b-cc363056057e.png)
+![IDA screenshot](../.assets/wesp/fig-21.png)
 
-![IDA screenshot](../.assets/wesp/da735a13-ca28-427a-b298-2daf12a9a0cc.png)
+![IDA screenshot](../.assets/wesp/fig-22.png)
 
 The same verdict fails file I/O at the minifilter.
 
@@ -333,9 +333,9 @@ Image load (`ps::load_image_notify`) and thread notifications are **notify-only*
         - set the verdict/modification
 5. **Enforcement:** the sensor applies the verdict (status table) or the `AccessMaskModification`.
 
-![IDA screenshot](../.assets/wesp/ad4e5e9c-2add-4fe9-aff9-c9501e92655f.png)
+![IDA screenshot](../.assets/wesp/fig-23.png)
 
-![IDA screenshot](../.assets/wesp/4b6a5230-ea07-40dd-a94f-a020887242c1.png)
+![IDA screenshot](../.assets/wesp/fig-24.png)
 
 Match → notify → enforce, per client, per event.
 
@@ -349,9 +349,9 @@ Match → notify → enforce, per client, per event.
 | predicate table | 272-byte entries, 15 predicate kinds; values come from resolver callbacks (a function table passed in by `EventComparandResolver<T>`) |
 | errors | any non-OK resolver result aborts the walk with an error |
 
-![IDA screenshot](../.assets/wesp/f692d882-0abc-4f5b-8897-153a3cbebf5a.png)
+![IDA screenshot](../.assets/wesp/fig-25.png)
 
-![IDA screenshot](../.assets/wesp/dd03577a-8ff2-4f01-9ab5-2c87202837fc.png)
+![IDA screenshot](../.assets/wesp/fig-26.png)
 
 The whole detection language reduces to this loop.
 
@@ -362,7 +362,7 @@ The whole detection language reduces to this loop.
 - Duplicate notification ID → `26`; pool failure → `33`.
 - Delivery is either direct, or via a worker thread woken by a condvar.
 
-![IDA screenshot](../.assets/wesp/2e8202b8-6570-4a9d-af75-6f883e53c3b6.png)
+![IDA screenshot](../.assets/wesp/fig-27.png)
 
 Each notification costs 4 KB + 64 KB per payload region; over budget → dropped.
 
@@ -390,11 +390,11 @@ Setting token security attributes requires `SeTcbPrivilege`, so in practice only
 
 Connect request type `5` also checks that the calling process is already in `ConnectedClientProcesses::contains_client`, and fails with `STATUS_ACCESS_DENIED` if it isn’t.
 
-![IDA screenshot](../.assets/wesp/5aff760b-6d8e-4f93-bb0f-c351f2b8500c.png)
+![IDA screenshot](../.assets/wesp/fig-28.png)
 
-![IDA screenshot](../.assets/wesp/0c3806c6-abab-4d20-a0ff-d18ad29073dd.png)
+![IDA screenshot](../.assets/wesp/fig-29.png)
 
-![IDA screenshot](../.assets/wesp/66ee1235-566e-4909-8934-baca026bc576.png)
+![IDA screenshot](../.assets/wesp/fig-30.png)
 
 WESP clients are authenticated by a token claim + PPL Antimalware, not by a signature on the client.
 
@@ -408,13 +408,13 @@ WESP clients are authenticated by a token claim + PPL Antimalware, not by a sign
     - `recovery::BootMonitor::new` (`0x18037A1C0`) subscribes to WNF state `0x418B0D3EA3BC0875`. When it reads value `3`, it writes `BootId` (from `KUSER_SHARED_DATA+0x2C4`) to the registry. This is boot-success tracking, so persisted rules that break boot can be detected on the next start.
 - **Client capability tier:** the request dispatcher (`wesp::server` closure, `0x180006640`) denies message `22` (**CreateEventQueue**) with `STATUS_ACCESS_DENIED` when `ClientObject::capability_tier() == 2`. It’s the only tier check in the dispatcher. How tier values map to `WESP://Permission` levels is not proven.
 
-![IDA screenshot](../.assets/wesp/a2647e2d-0452-4054-acef-0863a7f8d471.png)
+![IDA screenshot](../.assets/wesp/fig-31.png)
 
 Registry rules are held until the ELAM driver signals CM-stop.
 
-![IDA screenshot](../.assets/wesp/5ceca358-12b3-4285-a64b-eef870a2700c.png)
+![IDA screenshot](../.assets/wesp/fig-32.png)
 
-![IDA screenshot](../.assets/wesp/2e858747-b1fd-42d6-a51b-ddcf03cfd5e0.png)
+![IDA screenshot](../.assets/wesp/fig-33.png)
 
 Volatile `BootMarker` + WNF boot-success tracking for crash-loop recovery.
 
@@ -439,7 +439,7 @@ Each event type gets its own monomorphised `RuleEngine::process_event_internal<T
 
 ## Client architecture
 
-![IDA screenshot](../.assets/wesp/4cbfeb2c-8aeb-4459-b925-2a91235452fe.png)
+![IDA screenshot](../.assets/wesp/fig-34.png)
 
 ## Exports
 
@@ -456,7 +456,7 @@ Each event type gets its own monomorphised `RuleEngine::process_event_internal<T
 
 Filters are combined into a **BDD** on the client side (`espclient_rs::bdd::RuleBddBuilder::add_filter / serialize_bucket`), and string patterns compile to an NFA/trie (`string_match::nfa`, `string_match::trie`). The kernel receives a pre-compiled decision diagram, not a scripting language.
 
-![IDA screenshot](../.assets/wesp/8b1e8de2-86c8-494e-868d-32894f08b5d7.png)
+![IDA screenshot](../.assets/wesp/fig-35.png)
 
 ## The DLL starts the driver for you
 
@@ -471,7 +471,7 @@ StartServiceW(v4, 0, nullptr);   // retried once on error 15631, ERROR_SERVICE_A
 
 A static byte caches “already running”, so the SCM round-trip happens once per process.
 
-![IDA screenshot](../.assets/wesp/e384ccda-39d8-4bca-9f94-b1813be07bbc.png)
+![IDA screenshot](../.assets/wesp/fig-36.png)
 
 The driver is a demand-start service named `wesp`.
 
@@ -497,7 +497,7 @@ FilterConnectCommunicationPort(L"\\EspFilterPort", 0, ctx, 20, nullptr, &hPort);
 
 On the driver side, `ClientManager::handle_connect_request` checks the caller’s token for **`WESP://Permission`**. If the client GUID’s first DWORD is **`0x4D564900`** (a reserved client identity), the caller must also be **PPL Antimalware**. So the client GUID is not just a label: one specific GUID prefix is tied to the highest trust level.
 
-![IDA screenshot](../.assets/wesp/bf009b98-9694-43e8-8ae5-b95c3f7f3b71.png)
+![IDA screenshot](../.assets/wesp/fig-37.png)
 
 Connection context `{3, ClientGuid}`: the kernel checks the GUID against a reserved, PPL-only identity.
 
@@ -559,7 +559,7 @@ This matches the kernel exactly:
 - **Kinds 1–3** carry `AccessMaskModificationList` entries (`modify::AccessMaskModificationList::from_ffi`). The driver applies them to file create / query-open and to process/thread/desktop handle create/duplicate (`EventModify::{FoCreate, QueryOpenFile, ObCreateHandle, ObDuplicateHandle}`).
 - **Kind 4** carries a single **verdict byte**. `wesp.sys` maps index 0–4 to `STATUS_VIRUS_INFECTED` / `STATUS_ACCESS_DENIED` / `STATUS_NOT_FOUND` / `STATUS_ACCESS_DENIED` / `STATUS_ACCESS_DENIED`, and uses it to fail process creation (`CreationStatus`), 10 registry operations and 14 file pre-operations.
 
-![IDA screenshot](../.assets/wesp/04599a54-de48-46f7-b57d-94907131693e.png)
+![IDA screenshot](../.assets/wesp/fig-38.png)
 
 A rule’s action is either “trim these access bits” or “fail with verdict N”.
 
@@ -573,9 +573,9 @@ A rule’s action is either “trim these access bits” or “fail with verdict
 
 The client then cycles `EspAllocateEventNotification` → `EspArmEventNotification` → (callback / IOCP completion) → `EspCompleteEventNotification` → `EspFreeEventNotification`. The payload is the driver-built `_ESP_EVENT_NOTIFICATION_DATA_V1` buffer, which includes the related-object chain (process ancestry, thread, file object) that the kernel collected at match time.
 
-![IDA screenshot](../.assets/wesp/7c803eb9-d786-4cae-b298-6ad95a4d4099.png)
+![IDA screenshot](../.assets/wesp/fig-39.png)
 
-![IDA screenshot](../.assets/wesp/b6e34221-8e75-4015-882e-8f977f8173e1.png)
+![IDA screenshot](../.assets/wesp/fig-40.png)
 
 Events arrive on a thread-pool I/O over the same filter port.
 

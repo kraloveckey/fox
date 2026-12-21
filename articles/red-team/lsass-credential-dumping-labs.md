@@ -107,7 +107,7 @@ This brings up a question if I am doing something wrong or if this is a limitati
 
 This works as expected and the transcript.txt gets populated with mimikatz output:
 
-![](../.assets/labs/pwdump-mimikatz-transcript_1_.webp)
+![](../.assets/labs/lsass-01.webp)
 
 ### Dumping Credentials From a Different Process Ancestry
 
@@ -241,7 +241,7 @@ int main() {
 
 Do not forget to add `dbghelp.lib` as a dependency in the Linker > Input settings for your C++ project if the compiler is giving you a hard time:
 
-![](../.assets/labs/Screenshot_from_2019-03-23_17-01-44.png)
+![](../.assets/labs/lsass-02.png)
 
 > [!NOTE]
 > Or simply include at the top of the source code:\
@@ -264,17 +264,17 @@ sekurlsa::logonpasswords
 ```
 
 
-![](../.assets/labs/Peek_2019-03-23_22-16.gif)
+![](../.assets/labs/lsass-03.gif)
 
 ### Why it's worth it?
 
 See how Windows Defender on Windows 10 is flagging up mimikatz immediately... but allows running CreateMiniDump.exe? Good for us - we get lsass.exe dumped to `lsass.dmp`:
 
-![](../.assets/labs/Peek_2019-03-23_21-25.gif)
+![](../.assets/labs/lsass-04.gif)
 
 ..which then can be read in mimikatz offline:
 
-![](../.assets/labs/Screenshot_from_2019-03-23_21-26-41.png)
+![](../.assets/labs/lsass-05.png)
 
 Of ourse, there is Sysinternal's `procdump` that does the same thing and it does not get flagged by Windows defender, but it is always good to know there are alternatives you could turn to if you need to for whatever reason.
 
@@ -282,7 +282,7 @@ Of ourse, there is Sysinternal's `procdump` that does the same thing and it does
 
 As mentioned earlier, the code above uses a native windows API call `MiniDumpWriteDump` to make a memory dump of a given process. If you are on the blue team and trying to write detections for these activities, you may consider looking for processes loading in `dbghelp.dll` module and calling `MiniDumpWriteDump` function:
 
-![](../.assets/labs/Screenshot_from_2019-03-23_17-08-29.png)
+![](../.assets/labs/lsass-06.png)
 
 ## MiniDumpWriteDump to Memory using MiniDump Callbacks
 
@@ -504,7 +504,7 @@ int main() {
 
 Note that this is the way `procdump.exe` works when `-r` flag is specified:
 
-![procdump help](../.assets/labs/image_358_.png)
+![procdump help](../.assets/labs/lsass-07.png)
 
 To confirm, if we execute procdump like so:
 
@@ -514,7 +514,7 @@ procdump -accepteula -r -ma lsass.exe lsass.dmp
 
 ...and inspect the APIs that are being called under the hood, we will see that `procdump` is indeed dynamically resolving the `PssCaptureSnapshot` address inside the `kernel32.dll`:
 
-![](../.assets/labs/image_359_.png)
+![](../.assets/labs/lsass-08.png)
 
 ## References
 

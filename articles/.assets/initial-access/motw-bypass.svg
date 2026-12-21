@@ -16,10 +16,8 @@
 
   <text x="500" y="35" text-anchor="middle" font-family="Consolas, monospace" font-size="18" font-weight="bold" fill="#ff0040" filter="url(#glow4)">MARK-OF-THE-WEB (MOTW) BYPASS</text>
 
-  <!-- Download path with MOTW -->
   <text x="500" y="70" text-anchor="middle" font-family="Consolas, monospace" font-size="12" fill="#8892b0">Without Container (BLOCKED)</text>
 
-  <!-- File download blocked -->
   <g transform="translate(150, 120)">
     <rect x="-60" y="-25" width="120" height="50" rx="6" fill="#1a1a2e" stroke="#ff0040" stroke-width="1.5"/>
     <text x="0" y="5" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#ff0040">payload.exe</text>
@@ -39,10 +37,8 @@
   <line x1="690" y1="120" x2="790" y2="120" stroke="#ff0040" stroke-width="1.5"/>
   <text x="850" y="125" text-anchor="middle" font-family="Consolas, monospace" font-size="24" fill="#ff0040">&#x2718;</text>
 
-  <!-- Divider -->
   <line x1="50" y1="170" x2="950" y2="170" stroke="#495670" stroke-width="0.5" stroke-dasharray="4,4"/>
 
-  <!-- Container bypass path -->
   <text x="500" y="200" text-anchor="middle" font-family="Consolas, monospace" font-size="12" fill="#00ffcc">With VHD/ISO Container (BYPASSED)</text>
 
   <g transform="translate(100, 260)">
@@ -74,6 +70,5 @@
   <text x="910" y="265" text-anchor="middle" font-family="Consolas, monospace" font-size="24" fill="#00ffcc">&#x2714;</text>
   <text x="910" y="285" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#00ffcc">EXECUTES</text>
 
-  <!-- Caption -->
   <text x="500" y="330" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#495670">VHD/VHDX containers do not propagate MOTW to inner files | Active bypass as of 2025+</text>
 </svg>

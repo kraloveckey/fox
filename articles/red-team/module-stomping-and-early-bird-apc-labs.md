@@ -127,7 +127,7 @@ int main(int argc, char *argv[])
 
 Below shows the technique in action - amsi.dll gets loaded into notepad and a reverse shell is spawned by the shellcode injected into amsi.dll `AddressOfEntryPoint`:
 
-![](../.assets/labs/adressofentrypointdllinjection_1_.gif)
+![](../.assets/labs/injection-01.gif)
 
 ## Observation
 
@@ -135,7 +135,7 @@ Note how powershell window shows that `amsi.dll` is loaded at 00007FFF20E60000 a
 
 If we look at the stack trace of the cmd.exe process creation event in procmon, we see that frame 9 originates from inside `amsi!AmsiUacScan+0x5675` (**00007fff20e67**f95) before the code transitions to kernelbase.dll where `CreateProcessA` is called:
 
-![](../.assets/labs/image_401_.webp)
+![](../.assets/labs/injection-02.webp)
 
 
 
@@ -143,7 +143,7 @@ If we inspect notepad.exe threads, we can see thread 7372 with a start address o
 
 If we inspect that memory location with a debugger, we see it resolves to `Amsi!DLLMainCRTStartup` and it contains our shellcode as expected:
 
-![](../.assets/labs/image_404_.webp)
+![](../.assets/labs/injection-03.webp)
 
 ## References
 
@@ -179,7 +179,7 @@ Below image (top) shows that I've hit the breakpoint on line 19, meaning that a 
 
 If we check the newly started `calc.exe` in the Process Hacker, we can confirm that the main thread is indeed `suspended` (bottom):
 
-![](../.assets/labs/Annotation_2019-05-27_140139.png)
+![](../.assets/labs/injection-04.png)
 
 After line 19 is executed, we get the address of the newly allocated memory. This is where the shellcode will be written to:
 
@@ -187,7 +187,7 @@ After line 19 is executed, we get the address of the newly allocated memory. Thi
 LPVOID shellAddress = VirtualAllocEx(victimProcess, NULL, shellSize, MEM_COMMIT, PAGE_EXECUTE_READWRITE);
 ```
 
-![](../.assets/labs/Annotation_2019-05-27_140326.png)
+![](../.assets/labs/injection-05.png)
 
 Below shows how the shellcode gets written to memory address `0000023b82480000` of the `calc.exe` with:
 

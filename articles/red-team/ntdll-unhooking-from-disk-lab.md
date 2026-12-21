@@ -34,7 +34,7 @@ The process for unhooking a DLL is as follows. Let's assume that the  ntdll.dll 
 
 Below is a simplified graph, illustrating the core concept of the technique, where a hooked .text section of ntdll.dll is replaced with a clean copy of .text section of ntdll.dll from disk:
 
-![](../.assets/labs/image_570_.png)
+![](../.assets/labs/unhooking-01.png)
 
 ## Code
 
